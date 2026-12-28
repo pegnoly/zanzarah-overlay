@@ -1,0 +1,4 @@
+[toolchain]
+# Keep this repository on the latest stable Rust toolchain; do not use nightly.
+channel = "stable"
+components = ["clippy", "rustfmt"]

@@ -1,0 +1,10 @@
+# Cargo workspace build artifacts live at the workspace root
+/target/
+
+# Frontend
+node_modules/
+desktop/dist/
+desktop/node_modules/
+
+# Tauri generated schemas
+desktop/src-tauri/gen/
