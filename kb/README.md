@@ -29,7 +29,7 @@ Zanzarah Overlay is a single Cargo workspace containing three Rust projects. The
 ## Toolchain
 
 - Rust stable, edition 2024, pinned to channel `stable` in `rust-toolchain.toml`. Do not use nightly.
-- Tauri v2 (`cargo tauri` CLI and `@tauri-apps/cli`), React 19, TypeScript, Vite, TanStack Query, Tailwind CSS v4, shadcn/ui (`radix-nova` style), and SeaORM + SQLite for data storage.
+- Tauri v2 (`cargo tauri` CLI and `@tauri-apps/cli`), React 19, TypeScript, Vite, React Router v6, TanStack Query, Tailwind CSS v4, shadcn/ui (`radix-nova` style), and SeaORM + SQLite for data storage.
 - npm is the package manager for the desktop frontend (`desktop/package-lock.json`).
 
 ## Detailed project docs

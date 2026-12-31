@@ -13,6 +13,10 @@ export type MagicElementType =
   | "Chaos"
   | "Metall"
   | "Joker"
+  | "Sand"
+  | "FirstUnknown"
+  | "SecondUnknown"
+  | "Vacuum"
   | "Error";
 
 export interface MagicSlotModel {
@@ -79,6 +83,7 @@ export interface WizformModel {
 
 export interface WizformPreviewModel {
   id: number;
+  number: number;
   icon_path: string;
   name: string;
 }

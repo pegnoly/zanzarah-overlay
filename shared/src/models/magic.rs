@@ -21,7 +21,10 @@ pub enum MagicElementType {
     Chaos = 11,
     Metall = 12,
     Joker = 13,
-    Error = 14,
+    Sand = 14,
+    FirstUnknown = 15,
+    SecondUnknown = 16,
+    Vacuum = 17
 }
 
 

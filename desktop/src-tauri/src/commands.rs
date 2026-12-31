@@ -1,14 +1,13 @@
-use serde::{Deserialize, Serialize};
 use crate::db::DbConnector;
 use crate::error::DesktopError;
-use overlay_shared::prelude::WizformElementType;
-use tauri::State;
 use crate::utils::WizformPreviewModel;
+use overlay_shared::prelude::{WizformElementType, WizformModel};
+use tauri::State;
 
 #[tauri::command]
 pub async fn load_wizforms(
     db: State<'_, DbConnector>,
-    element: WizformElementType
+    element: WizformElementType,
 ) -> Result<Vec<WizformPreviewModel>, DesktopError> {
     let exe_path = std::env::current_exe()?;
     let exe_dir = exe_path.parent().ok_or_else(|| {
@@ -20,13 +19,32 @@ pub async fn load_wizforms(
 
     let icons_dir = exe_dir.join("icons\\");
 
-    Ok(db.get_wizforms(element).await?.into_iter().map(|w| {
-        WizformPreviewModel {
+    Ok(db
+        .get_wizforms(element)
+        .await?
+        .into_iter()
+        .map(|w| WizformPreviewModel {
             id: w.id,
+            number: w.number,
             icon_path: format!("{}{}.bmp", icons_dir.to_string_lossy(), w.number),
-            name: w.name
-        }
-    }).collect())
+            name: w.name,
+        })
+        .collect())
+}
+
+/// Loads the full details of the wizform with the given in-game number.
+#[tauri::command]
+pub async fn load_wizform(
+    db: State<'_, DbConnector>,
+    number: i32,
+) -> Result<Option<WizformModel>, DesktopError> {
+    if number <= 0 {
+        return Err(DesktopError::InvalidInput(
+            "wizform number must be a positive integer".to_owned(),
+        ));
+    }
+
+    db.get_wizform_by_number(number).await
 }
 
 /// Returns the absolute path to the directory holding the extracted wizform

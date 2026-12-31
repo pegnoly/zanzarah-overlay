@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import WizformDetailsPanel from "@/elements/wizformDetailsPanel.tsx";
 import WizformsPanel from "@/elements/wizformsPanel.tsx";
 
 interface OverlayConfig {
@@ -72,10 +74,32 @@ function App() {
   return mode === "settings" ? <Settings /> : <Hud />;
 }
 
+function MainPanel() {
+  return <Outlet />;
+}
+
+function WizformDetailsPlaceholder() {
+  return (
+    <p className="text-sm text-white/60">
+      Select a wizform to view its details.
+    </p>
+  );
+}
+
 function Hud() {
   return (
     <div className="h-full w-full select-none p-[3vmin]">
-      <WizformsPanel />
+      <Routes>
+        <Route element={<Navigate replace to="/main" />} path="/" />
+        <Route element={<MainPanel />} path="/main">
+          <Route element={<Navigate replace to="/main/wizforms" />} index />
+          <Route element={<WizformsPanel />} path="wizforms">
+            <Route element={<WizformDetailsPlaceholder />} index />
+            <Route element={<WizformDetailsPanel />} path=":number" />
+          </Route>
+        </Route>
+        <Route element={<Navigate replace to="/main" />} path="*" />
+      </Routes>
     </div>
     // <div className="flex h-full w-full select-none items-start justify-start p-[2vmin]">
     //   <div

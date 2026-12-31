@@ -5,16 +5,16 @@ use tauri::{
     tray::TrayIconBuilder,
 };
 
-mod runtime;
 mod commands;
 mod db;
 mod error;
+mod runtime;
 mod utils;
 
-use runtime::{AppState, OverlayStatus};
-use crate::commands::{get_wizform_icons_dir, load_wizforms};
+use crate::commands::{get_wizform_icons_dir, load_wizform, load_wizforms};
 use crate::db::DbConnector;
 use crate::error::DesktopError;
+use runtime::{AppState, OverlayStatus};
 
 const TRAY_ID: &str = "main-tray";
 const OPEN_SETTINGS_MENU_ID: &str = "open-settings";
@@ -54,7 +54,11 @@ pub async fn run() -> Result<(), DesktopError> {
         })?
         .to_path_buf();
     let db_path = exe_dir.join("overlay-data\\db.db");
-    let connection = sea_orm::Database::connect(format!("sqlite://{}?mode=ro", db_path.to_str().unwrap().replace("\\", "/"))).await?;
+    let connection = sea_orm::Database::connect(format!(
+        "sqlite://{}?mode=ro",
+        db_path.to_str().unwrap().replace("\\", "/")
+    ))
+    .await?;
     let db_connector = DbConnector::new(connection);
 
     tauri::Builder::default()
@@ -68,8 +72,8 @@ pub async fn run() -> Result<(), DesktopError> {
             get_overlay_status,
             set_hotkey,
             close_settings,
-
             load_wizforms,
+            load_wizform,
             get_wizform_icons_dir
         ])
         .setup(move |app| {
@@ -82,7 +86,8 @@ pub async fn run() -> Result<(), DesktopError> {
             // `$EXE` is not resolved on Windows, so allow the icons directory
             // dynamically for the asset protocol.
             let icons_dir = exe_dir.join("icons");
-            app.asset_protocol_scope().allow_directory(&icons_dir, false)?;
+            app.asset_protocol_scope()
+                .allow_directory(&icons_dir, false)?;
 
             // The overlay starts hidden; its interactive window flags are applied when shown.
             app.manage(AppState::new(config, initial_message));

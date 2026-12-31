@@ -15,9 +15,10 @@ Tauri v2 desktop application with a React + TypeScript + Vite frontend. The app 
   - `get_overlay_status` returns `OverlayStatus` (camelCase fields: `overlayVisible`, `settingsOpen`, `hotkeyRegistered`, `message`).
   - `set_hotkey` validates and applies a new hotkey string, persists it, and returns the updated `OverlayConfig`. It is async so the blocking shortcut-manager round trip runs off Tauri's main thread.
   - `close_settings` returns the single window to hidden overlay mode. It is async so window/monitor round trips run off Tauri's main thread.
-  - `load_wizforms(element: WizformElementType)` queries wizforms from the DB (filtering by element unless `None`) and returns `Vec<WizformPreviewModel>` from `src/utils.rs` with `id`, `icon_path` (`<exe dir>\icons\{number}.bmp`), and `name`.
+  - `load_wizforms(element: WizformElementType)` queries wizforms from the DB (filtering by element unless `None`) and returns `Vec<WizformPreviewModel>` from `src/utils.rs` with `id`, `number`, `icon_path` (`<exe dir>\icons\{number}.bmp`), and `name`.
+  - `load_wizform(number: i32)` validates the number and returns `Option<WizformModel>` for the matching wizform.
   - `get_wizform_icons_dir` returns the absolute path to `<exe dir>\icons`.
-- `src/db.rs` defines `DbConnector` with `get_wizforms(element)` (SeaORM query against `WizformEntity`, optional `element` filter).
+- `src/db.rs` defines `DbConnector` with `get_wizforms(element)` (SeaORM query against `WizformEntity`, optional `element` filter) and `get_wizform_by_number(number)` (single-wizform lookup by in-game number).
 - `src/error.rs` defines `DesktopError` (`Io`, `Db` via `thiserror`) and serializes it to a string for Tauri IPC.
 - `src/utils.rs` defines the `WizformPreviewModel` IPC struct.
 - `src/runtime.rs` owns `AppState`: persisted config, global-hotkey registration, single-window mode, overlay visibility, and messages. It also emits the `overlay-mode` event (`"hud"` or `"settings"`) so the frontend switches views, and sizes the window for its current mode:
@@ -40,15 +41,19 @@ Tauri v2 desktop application with a React + TypeScript + Vite frontend. The app 
 
 ## Frontend (`desktop/`)
 
-- npm package: `overlay-desktop`; React 19, TypeScript, Vite, TanStack Query (`@tanstack/react-query`), Tailwind CSS v4, shadcn/ui.
+- npm package: `overlay-desktop`; React 19, TypeScript, Vite, React Router v6 (`react-router-dom`), TanStack Query (`@tanstack/react-query`), Tailwind CSS v4, shadcn/ui.
 - `src/App.tsx` renders the view selected by the backend mode (initial status + `overlay-mode` event):
-  - HUD view (overlay mode): padded full-window wrapper (`p-[3vmin]`) around `<WizformsPanel />`, leaving margins on all screen sides over the blurred acrylic backdrop.
+  - HUD view (overlay mode): padded full-window wrapper (`p-[3vmin]`) around the router routes. `/` redirects to `/main`; `/main` is the main layout route, whose index redirects to `/main/wizforms` (future panels can be added as sibling routes under `/main`). Under `/main/wizforms`, the wizform list is the left side and a nested `:number` route renders the selected wizform details in the right side's outlet at the same time.
   - Settings view: interactive panel with editable hotkey form, save errors, status panel polled from `get_overlay_status` every 500 ms, and Close/Escape handling.
-- `src/elements/wizformsPanel.tsx`: glass-style panel (rounded, translucent `bg-[#120d18]/75`, `backdrop-blur-2xl`) with an element sidebar built from `WizformElementType` (`ELEMENT_OPTIONS`) and a wizform grid for the selected element.
-  - Grid occupies half the panel width (`w-1/2`) and renders preview tiles using `convertFileSrc(wizform.icon_path)` for BMP icons plus the wizform name; long names are truncated and revealed via the `title` tooltip on hover.
+- `src/main.tsx` wraps the app in `HashRouter` alongside the `QueryClientProvider`.
+- `src/elements/wizformsPanel.tsx`: glass-style panel (rounded, translucent `bg-[#120d18]/75`, `backdrop-blur-2xl`) with an element sidebar built from `WizformElementType` (`ELEMENT_OPTIONS`, excluding `NON_PRESENTED_ELEMENTS`: `NeutralOne`, `Custom2`, `Custom3`, `Custom5`), a wizform grid on the left, and an `<Outlet />` details area on the right.
+  - Element labels in the sidebar and main header come from `Localization.getWizformElementName(LanguageType.Ru, element)`.
+  - Preview tiles are links to `/main/wizforms/{number}` and use `convertFileSrc(wizform.icon_path)` for BMP icons plus the wizform name; long names are truncated and revealed via the `title` tooltip on hover.
   - Data is loaded with TanStack Query (`api.wizformsQueryKey`, `api.loadWizforms`) with loading/error/empty states.
-- `src/api/commands.ts`: static `api` object wrapping Tauri commands (`loadWizforms`, `getWizformIconsDir`) and their TanStack Query key builders (`wizformsQueryKey`, `wizformIconsDirQueryKey`).
-- `src/types/models.ts`: manually maintained TypeScript mirrors of Rust IPC models — `MagicElementType` string union (matching serde variant names), numeric `WizformElementType` enum (matching `#[repr(i32)]`), `Magic`/`MagicSlotModel`/`Magics`, `WizformModel`, and `WizformPreviewModel` (`id`, `icon_path`, `name`). Keep in sync with the Rust structs.
+- `src/elements/wizformDetailsPanel.tsx` renders the selected wizform details in the right side: reads `:number` from the route, queries `api.loadWizform` (`api.wizformQueryKey`), shows the icon via `get_wizform_icons_dir`, element name, stats, evolution links, description, and magics.
+- `src/locale.ts`: frontend localization store. Exports `LanguageType` enum (`Ru`, `En`), the `Localization` default object typed by `AppLocalization`, and `getWizformElementName(language, element)`. Currently only the Russian (`Ru`) locale is populated with display names for `WizformElementType` values (e.g. `Nature → "Природа"`, `None → "Все стихии"`, `Custom1 → "Песок"`); lookup returns `undefined` for missing locale/element entries.
+- `src/api/commands.ts`: static `api` object wrapping Tauri commands (`loadWizforms`, `loadWizform`, `getWizformIconsDir`) and their TanStack Query key builders (`wizformsQueryKey`, `wizformQueryKey`, `wizformIconsDirQueryKey`).
+- `src/types/models.ts`: manually maintained TypeScript mirrors of Rust IPC models — `MagicElementType` string union (matching serde variant names), numeric `WizformElementType` enum (matching `#[repr(i32)]`), `Magic`/`MagicSlotModel`/`Magics`, `WizformModel`, and `WizformPreviewModel` (`id`, `number`, `icon_path`, `name`). Keep in sync with the Rust structs.
 - `src/main.tsx` renders the single React app for the lone `overlay` window and configures `QueryClientProvider` (`refetchOnWindowFocus: false`).
 - `src/index.css` keeps the document background transparent; the settings view paints its own opaque card background while the HUD panel is translucent to show the blurred backdrop.
 - `src/components/ui/` contains shadcn components (`button`, `input`); `src/lib/utils.ts` exports `cn`.

@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { WizformElementType, WizformPreviewModel } from "@/types/models";
+import type {
+  WizformElementType,
+  WizformModel,
+  WizformPreviewModel,
+} from "@/types/models";
 
 /**
  * Static API library wrapping Tauri commands.
@@ -22,6 +26,15 @@ export const api = {
     }
   },
 
+  /** Calls the `load_wizform` Tauri command. */
+  async loadWizform(number: number): Promise<WizformModel | null> {
+    try {
+      return await invoke<WizformModel | null>("load_wizform", { number });
+    } catch (error) {
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+  },
+
   /** Calls the `get_wizform_icons_dir` Tauri command. */
   async getWizformIconsDir(): Promise<string> {
     try {
@@ -34,6 +47,11 @@ export const api = {
   /** Builds the TanStack Query key for `load_wizforms`. */
   wizformsQueryKey(element: WizformElementType) {
     return ["wizforms", element] as const;
+  },
+
+  /** Builds the TanStack Query key for `load_wizform`. */
+  wizformQueryKey(number: number) {
+    return ["wizform", number] as const;
   },
 
   /** Builds the TanStack Query key for `get_wizform_icons_dir`. */

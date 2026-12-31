@@ -3,9 +3,11 @@ use serde::{Serialize, Serializer};
 #[derive(Debug, thiserror::Error)]
 pub enum DesktopError {
     #[error(transparent)]
-    Io(#[from]std::io::Error),
+    Io(#[from] std::io::Error),
     #[error(transparent)]
-    Db(#[from]sea_orm::error::DbErr)
+    Db(#[from] sea_orm::error::DbErr),
+    #[error("{0}")]
+    InvalidInput(String),
 }
 
 impl Serialize for DesktopError {

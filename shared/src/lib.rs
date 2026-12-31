@@ -5,7 +5,6 @@ pub mod error;
 pub mod prelude;
 
 use serde::{Deserialize, Serialize};
-use crate::prelude::MagicElementType;
 
 /// Runtime configuration for the overlay.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
