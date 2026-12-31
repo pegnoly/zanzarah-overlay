@@ -161,12 +161,12 @@ export function WizformDetailsPanel() {
     ? `${iconsDirQuery.data}${wizform.number}.bmp`
     : null;
   const stats = [
-    { label: "HP", value: wizform.hp },
-    { label: "Speed", value: wizform.speed },
-    { label: "Defense", value: wizform.defense },
-    { label: "Attack", value: wizform.attack },
-    { label: "Evolution level", value: wizform.evolution_level },
-    { label: "EXP modifier", value: wizform.exp_modifier },
+    { label: Localization.getUiElementName(LanguageType.Ru, "hp"), value: wizform.hp },
+    { label: Localization.getUiElementName(LanguageType.Ru, "speed"), value: wizform.speed },
+    { label: Localization.getUiElementName(LanguageType.Ru, "defense"), value: wizform.defense },
+    { label: Localization.getUiElementName(LanguageType.Ru, "attack"), value: wizform.attack },
+    { label: Localization.getUiElementName(LanguageType.Ru, "evo_level"), value: wizform.evolution_level },
+    { label: Localization.getUiElementName(LanguageType.Ru, "exp_modifier"), value: wizform.exp_modifier },
   ];
 
   return (
@@ -191,7 +191,7 @@ export function WizformDetailsPanel() {
 
       <section>
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
-          Stats
+          {Localization.getUiElementName(LanguageType.Ru, "stats")}
         </h2>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           {stats.map((stat) => (
@@ -209,12 +209,12 @@ export function WizformDetailsPanel() {
       {(wizform.previous_form_name || wizform.evolution_name) && (
         <section>
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
-            Evolution
+            {Localization.getUiElementName(LanguageType.Ru, "evolutions")}
           </h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {wizform.previous_form_name && (
               <div className="rounded-md border border-white/10 bg-white/3 px-3 py-2">
-                <dt className="text-xs text-white/55">Previous form</dt>
+                <dt className="text-xs text-white/55">{Localization.getUiElementName(LanguageType.Ru, "prev_form")}</dt>
                 <dd className="mt-0.5 font-medium">
                   {wizform.previous_form_name}
                 </dd>
@@ -222,7 +222,7 @@ export function WizformDetailsPanel() {
             )}
             {wizform.evolution_name && (
               <div className="rounded-md border border-white/10 bg-white/3 px-3 py-2">
-                <dt className="text-xs text-white/55">Evolves into</dt>
+                <dt className="text-xs text-white/55">{Localization.getUiElementName(LanguageType.Ru, "evo_form")}</dt>
                 <dd className="mt-0.5 font-medium">{wizform.evolution_name}</dd>
               </div>
             )}
@@ -232,7 +232,7 @@ export function WizformDetailsPanel() {
 
       <section>
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
-          Description
+          {Localization.getUiElementName(LanguageType.Ru, "description")}
         </h2>
         <p className="text-sm leading-relaxed text-white/75">
           {wizform.description || "No description."}
@@ -242,7 +242,7 @@ export function WizformDetailsPanel() {
       {wizform.magics.types.length > 0 && (
         <section>
           <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
-            Magics
+            {Localization.getUiElementName(LanguageType.Ru, "magics")}
           </h2>
           <div className="flex flex-wrap justify-center gap-2">
             {wizform.magics.types.map((magic, index) => (
@@ -250,12 +250,12 @@ export function WizformDetailsPanel() {
                 className="w-[calc((100%-1.5rem)/4)] rounded-md border border-white/10 bg-white/3 px-3 py-2 text-sm"
                 key={`${magic.level}-${index}`}
               >
-                <p className="mb-1 font-medium">Level {magic.level}</p>
+                <p className="mb-1 font-medium">{`${Localization.getUiElementName(LanguageType.Ru, "level")} ${magic.level}`}</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-white/65">
-                  <MagicSlot kind="active" label="First active" slot={magic.first_active_slot} />
-                  <MagicSlot kind="passive" label="First passive" slot={magic.first_passive_slot} />
-                  <MagicSlot kind="active" label="Second active" slot={magic.second_active_slot} />
-                  <MagicSlot kind="passive" label="Second passive" slot={magic.second_passive_slot} />
+                  <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "first_active")!} slot={magic.first_active_slot} />
+                  <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "first_passive")!} slot={magic.first_passive_slot} />
+                  <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "second_active")!} slot={magic.second_active_slot} />
+                  <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "second_passive")!} slot={magic.second_passive_slot} />
                 </div>
               </div>
             ))}
