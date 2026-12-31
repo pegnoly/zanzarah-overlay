@@ -6,8 +6,15 @@ use tauri::{
 };
 
 mod runtime;
+mod commands;
+mod db;
+mod error;
+mod utils;
 
 use runtime::{AppState, OverlayStatus};
+use crate::commands::{get_wizform_icons_dir, load_wizforms};
+use crate::db::DbConnector;
+use crate::error::DesktopError;
 
 const TRAY_ID: &str = "main-tray";
 const OPEN_SETTINGS_MENU_ID: &str = "open-settings";
@@ -34,11 +41,25 @@ async fn set_hotkey(app: AppHandle, hotkey: String) -> Result<OverlayConfig, Str
 async fn close_settings(app: AppHandle) -> Result<(), String> {
     runtime::close_settings(&app)
 }
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
+pub async fn run() -> Result<(), DesktopError> {
+    let exe_path = std::env::current_exe()?;
+    let exe_dir = exe_path
+        .parent()
+        .ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "executable directory not found",
+            )
+        })?
+        .to_path_buf();
+    let db_path = exe_dir.join("overlay-data\\db.db");
+    let connection = sea_orm::Database::connect(format!("sqlite://{}?mode=ro", db_path.to_str().unwrap().replace("\\", "/"))).await?;
+    let db_connector = DbConnector::new(connection);
+
     tauri::Builder::default()
         // Single-instance must be registered first so a second launch does not start a second overlay.
+        .manage(db_connector)
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -46,14 +67,23 @@ pub fn run() {
             get_overlay_config,
             get_overlay_status,
             set_hotkey,
-            close_settings
+            close_settings,
+
+            load_wizforms,
+            get_wizform_icons_dir
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let (config, initial_message) = runtime::load_config(app.handle());
 
             app.get_webview_window("overlay").ok_or_else(|| {
                 std::io::Error::other("the overlay window is missing from tauri.conf.json")
             })?;
+
+            // `$EXE` is not resolved on Windows, so allow the icons directory
+            // dynamically for the asset protocol.
+            let icons_dir = exe_dir.join("icons");
+            app.asset_protocol_scope().allow_directory(&icons_dir, false)?;
+
             // The overlay starts hidden; its interactive window flags are applied when shown.
             app.manage(AppState::new(config, initial_message));
 
@@ -64,6 +94,7 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+    Ok(())
 }
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {

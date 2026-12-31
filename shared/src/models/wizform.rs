@@ -1,9 +1,10 @@
 use sea_orm::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_repr::{Deserialize_repr, Serialize_repr};
 use strum::FromRepr;
 use crate::models::magic::Magics;
 
-#[derive(Debug, Default, Clone, Copy, EnumIter, DeriveActiveEnum, PartialEq, Eq, Serialize, Deserialize, FromRepr)]
+#[derive(Debug, Default, Clone, Copy, EnumIter, DeriveActiveEnum, PartialEq, Eq, Serialize_repr, Deserialize_repr, FromRepr)]
 #[sea_orm(rs_type = "i32", db_type = "Integer")]
 #[repr(i32)]
 pub enum WizformElementType {
@@ -30,7 +31,7 @@ pub enum WizformElementType {
     Custom5 = 18,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, DeriveEntityModel)]
+#[derive(Debug, Clone, PartialEq, Eq, DeriveEntityModel, Serialize, Deserialize)]
 #[sea_orm(table_name = "wizforms")]
 #[derive(restructed::Models)]
 #[view(WizformDTO, omit(id), derive(Debug, Clone))]

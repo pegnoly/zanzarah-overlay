@@ -1,24 +1,26 @@
 use std::path::PathBuf;
+use binary_reader::BinaryReader;
 use encoding_rs::WINDOWS_1251;
+use itertools::Itertools;
 use overlay_shared::prelude::{WizformDTO, WizformElementType};
 use crate::error::CliError;
 use crate::parser::plugins::{DescPlugin, DescPluginType, NamePlugin, NamePluginType};
 use crate::parser::reader::ZanzarahFileReader;
-use crate::parser::utils::{parsed_magics_into_db_model, MagicParsed, ToLeHexString, ZanzarahScriptItem, ZanzarahTextItem};
+use crate::parser::utils::{parsed_magics_into_db_model, LocationWizformEntry, MagicParsed, ToLeHexString, ZanzarahLocationEntry, ZanzarahParsedScript, ZanzarahRosterScript, ZanzarahScriptItem, ZanzarahTextItem};
 
 const ICON_DIMENSIONS: u32 = 40;
 
 pub struct ParseProcessor<'a> {
     texts: Vec<ZanzarahTextItem>,
-    scripts: Vec<ZanzarahScriptItem>,
+    scripts: Vec<ZanzarahParsedScript>,
     name_plugins: &'a Vec<NamePluginType>,
     desc_plugins: &'a Vec<DescPluginType>
 }
 
 impl<'a> ParseProcessor<'a> {
 
-    pub fn new(name_plugins: &'a Vec<NamePluginType>, desc_plugins: &'a Vec<DescPluginType>) -> Self {
-        ParseProcessor { texts: vec![], scripts: vec![], name_plugins, desc_plugins }
+    pub fn new(name_plugins: &'a Vec<NamePluginType>, desc_plugins: &'a Vec<DescPluginType>, scripts: Vec<ZanzarahParsedScript>) -> Self {
+        ParseProcessor { texts: vec![], scripts, name_plugins, desc_plugins }
     }
 
     pub fn parse_texts(&mut self, directory: &PathBuf) -> Result<(), CliError> {
@@ -34,32 +36,39 @@ impl<'a> ParseProcessor<'a> {
 
     fn read_text(&self, reader: &mut ZanzarahFileReader) -> Result<ZanzarahTextItem, CliError> {
         let id = reader.read_int_with_skip(12)?;
-        let content_length = reader.read_int_with_skip(0)?;
-        let content = reader.read_bytes_with_skip((content_length - 1).try_into()?)?;
-        let (content_decoded, _encoding, _error) = WINDOWS_1251.decode(content);
-        let actual_content = content_decoded.to_string();
+        let (length, content) = self.read_single_string_entry(reader)?;
         reader.read_bytes_with_skip(13)?;
         let text_type = reader.read_int_with_skip(12)?;
         let mark = reader.read_string_with_skip(0)?;
         Ok(ZanzarahTextItem {
             id: id.to_le_hex_string(),
-            content_length,
-            content: actual_content,
+            content_length: length,
+            content,
             text_type,
             mark
         })
     }
 
+    fn read_single_string_entry(&self, reader: &mut ZanzarahFileReader) -> Result<(i32, String), CliError> {
+        let content_length = reader.read_int_with_skip(0)?;
+        let content = reader.read_bytes_with_skip((content_length - 1).try_into()?)?;
+        let (content_decoded, _encoding, _error) = WINDOWS_1251.decode(content);
+        Ok((content_length, content_decoded.to_string()))
+    }
+
     pub fn parse_scripts(&mut self, directory: &PathBuf) -> Result<(), CliError> {
         let mut reader = ZanzarahFileReader::new(directory.join("Data\\_fb0x05.fbs"))?;
         let count = reader.read_int_with_skip(0)?;
+        let count = 689;
+        println!("Script count: {}", count);
         let mut scripts = vec![];
         for _ in 0..count {
             if let Ok(script) = self.read_script(&mut reader) {
                 scripts.push(script);
             }
         }
-        self.scripts = scripts;
+        println!("Parsed scripts count: {}", scripts.len());
+        // self.scripts = scripts;
         Ok(())
     }
 
@@ -67,23 +76,76 @@ impl<'a> ParseProcessor<'a> {
         let id = reader.read_int_with_skip(16)?;
         let code1 = reader.read_int_with_skip(0)?;
         let code2 = reader.read_int_with_skip(8)?;
-        let string1 = reader.read_string_with_skip(8)?;
-        let string2 = reader.read_string_with_skip(8)?;
-        let string3 = reader.read_string_with_skip(8)?;
-        let string4 = reader.read_string_with_skip(8)?;
-        let string5 = reader.read_string_with_skip(8)?;
-        let string6 = reader.read_string_with_skip(0)?;
+
+        let string1 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(9)?;
+        let string2 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(9)?;
+        let string3 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(9)?;
+        let string4 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(9)?;
+        let string5 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(9)?;
+        let string6 = self.read_single_string_entry(reader)?;
+        reader.read_bytes_with_skip(1)?;
+
         Ok(ZanzarahScriptItem {
             id,
             code1,
             code2,
-            string1,
-            string2,
-            string3,
-            string4,
-            string5,
-            string6
+            string1: string1.1,
+            string2: string2.1,
+            string3: string3.1,
+            string4: string4.1,
+            string5: string5.1,
+            string6: string6.1,
         })
+    }
+
+    pub fn parse_locations(&mut self, directory: &PathBuf, locations_data: &[ZanzarahLocationEntry], wizforms_data: &[WizformDTO]) -> Result<(), CliError> {
+        let mut rosters_scripts = vec![];
+        for script in &self.scripts {
+            let id = script.id.to_le_hex_string();
+            println!("Id {} was converted to {}", script.id, id);
+            if id.starts_with("A458") {
+                rosters_scripts.push(ZanzarahRosterScript { id, script: script.script.clone() });
+            }
+        }
+        let mut entries_to_insert = vec![];
+        for location in locations_data {
+            let mut already_used_numbers_for_location = vec![];
+            let scn_data = std::fs::read(directory.join(format!("Resources\\Worlds\\sc_{}.scn", location.game_number)))?;
+            let hex_string = hex::encode(&scn_data);
+            for i in 0..81 {
+                let k = if i < 10 {
+                    format!("0{i}")
+                } else {
+                    i.to_string()
+                };
+                let roster = format!("a458{k}90");
+                if hex_string.contains(&roster) {
+                    let roster = roster.to_uppercase();
+                    if let Some(roster_script) = rosters_scripts.iter().find(|s| s.id == roster) {
+                        for line in roster_script.script.lines() {
+                            if line.starts_with("'.0") {
+                                let elements = line.split(".").collect_vec();
+                                let wizform_number = elements[2].parse::<i32>()?;
+                                if !already_used_numbers_for_location.contains(&wizform_number) {
+                                    already_used_numbers_for_location.push(wizform_number);
+                                    entries_to_insert.push(LocationWizformEntry {
+                                        wizform_number,
+                                        location_id: location.id
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        println!("Found entries count: {}", entries_to_insert.len());
+        Ok(())
     }
 
     // pub fn parse_scripts(

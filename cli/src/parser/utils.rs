@@ -36,6 +36,35 @@ pub struct ZanzarahScriptItem {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ZanzarahParsedScript {
+    #[serde(rename = "Id")]
+    pub id: i32,
+    #[serde(rename = "Script")]
+    pub script: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ZanzarahLocationEntry {
+    pub id: i32,
+    pub section_id: i32,
+    pub name: String,
+    pub ordering: i32,
+    pub game_number: String
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ZanzarahRosterScript {
+    pub id: String,
+    pub script: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct LocationWizformEntry {
+    pub location_id: i32,
+    pub wizform_number: i32
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum MagicSlotType {
     NotExist,
     Active,

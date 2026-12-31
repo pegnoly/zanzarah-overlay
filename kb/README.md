@@ -1,13 +1,13 @@
 # Zanzarah Overlay — Project Overview
 
-Zanzarah Overlay is a single Cargo workspace containing three Rust projects. The CLI and the desktop app are separate build targets, and both reuse the shared library crate for common data definitions.
+Zanzarah Overlay is a single Cargo workspace containing three Rust projects. The CLI and the desktop app are separate build targets, and both reuse the shared library crate for the common data model (including SeaORM entities for the SQLite database). The CLI parses Zanzarah game resources into `overlay-data/db.db` and extracted wizform icons; the desktop app reads that database and renders an in-game overlay.
 
 ## Workspace layout
 
 | Path | Package | Kind | Purpose |
 | --- | --- | --- | --- |
-| `shared/` | `overlay-shared` | library | Common serializable data structures used by the CLI and desktop backend. |
-| `cli/` | `overlay-cli` | binary | Minimal standalone command-line tool. |
+| `shared/` | `overlay-shared` | library | Common serializable data structures and SeaORM models used by the CLI and desktop backend. |
+| `cli/` | `overlay-cli` | binary | Data-import CLI that parses game resources, extracts icons, and populates the SQLite database. |
 | `desktop/src-tauri/` | `overlay-desktop` | Tauri app backend | Rust backend for the desktop application. |
 | `desktop/` | `overlay-desktop` (npm) | React + TypeScript frontend | Vite frontend with Tailwind CSS v4 and shadcn/ui. |
 
@@ -29,7 +29,7 @@ Zanzarah Overlay is a single Cargo workspace containing three Rust projects. The
 ## Toolchain
 
 - Rust stable, edition 2024, pinned to channel `stable` in `rust-toolchain.toml`. Do not use nightly.
-- Tauri v2 (`cargo tauri` CLI and `@tauri-apps/cli`), React, TypeScript, Vite, Tailwind CSS v4, and shadcn/ui (`radix-nova` style).
+- Tauri v2 (`cargo tauri` CLI and `@tauri-apps/cli`), React 19, TypeScript, Vite, TanStack Query, Tailwind CSS v4, shadcn/ui (`radix-nova` style), and SeaORM + SQLite for data storage.
 - npm is the package manager for the desktop frontend (`desktop/package-lock.json`).
 
 ## Detailed project docs

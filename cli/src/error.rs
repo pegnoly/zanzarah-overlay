@@ -1,3 +1,5 @@
+use sea_orm::sqlx;
+
 #[derive(thiserror::Error, Debug)]
 pub enum CliError {
     #[error(transparent)]
@@ -11,5 +13,7 @@ pub enum CliError {
     #[error(transparent)]
     Json(#[from] serde_json::error::Error),
     #[error("File processor error: {0}")]
-    Processor(String)
+    Processor(String),
+    #[error(transparent)]
+    Db(#[from] sea_orm::DbErr),
 }

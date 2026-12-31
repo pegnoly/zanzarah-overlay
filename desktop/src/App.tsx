@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import WizformsPanel from "@/elements/wizformsPanel.tsx";
 
 interface OverlayConfig {
   enabled: boolean;
@@ -72,58 +73,58 @@ function App() {
 }
 
 function Hud() {
-  const [clicks, setClicks] = useState(0);
-  const [highlighted, setHighlighted] = useState(false);
-
   return (
-    <div className="flex h-full w-full select-none items-start justify-start p-[2vmin]">
-      <div
-        className={`inline-flex max-w-96 flex-col gap-2 rounded-lg border px-4 py-3 text-white shadow-lg ${
-          highlighted
-            ? "border-emerald-300/80 bg-emerald-950/85"
-            : "border-white/25 bg-black/75"
-        }`}
-      >
-        <p className="text-[10px] font-semibold tracking-[0.2em] text-white/60">
-          ZANZARAH OVERLAY
-        </p>
-        <p className="text-sm font-medium">HUD test overlay is active</p>
-        <p className="text-xs text-white/70">
-          Only this overlay receives clicks right now. Press the overlay hotkey
-          again to hide it.
-        </p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button
-            onClick={() => setClicks((value) => value + 1)}
-            size="xs"
-            type="button"
-            variant="secondary"
-          >
-            Test click ({clicks})
-          </Button>
-          <Button
-            onClick={() => setHighlighted((value) => !value)}
-            size="xs"
-            type="button"
-            variant="secondary"
-          >
-            {highlighted ? "Remove highlight" : "Highlight panel"}
-          </Button>
-          <Button
-            disabled={clicks === 0 && !highlighted}
-            onClick={() => {
-              setClicks(0);
-              setHighlighted(false);
-            }}
-            size="xs"
-            type="button"
-            variant="secondary"
-          >
-            Reset
-          </Button>
-        </div>
-      </div>
+    <div className="h-full w-full select-none p-[3vmin]">
+      <WizformsPanel />
     </div>
+    // <div className="flex h-full w-full select-none items-start justify-start p-[2vmin]">
+    //   <div
+    //     className={`inline-flex max-w-96 flex-col gap-2 rounded-lg border px-4 py-3 text-white shadow-lg ${
+    //       highlighted
+    //         ? "border-emerald-300/80 bg-emerald-950/85"
+    //         : "border-white/25 bg-black/75"
+    //     }`}
+    //   >
+    //     <p className="text-[10px] font-semibold tracking-[0.2em] text-white/60">
+    //       ZANZARAH OVERLAY
+    //     </p>
+    //     <p className="text-sm font-medium">HUD test overlay is active</p>
+    //     <p className="text-xs text-white/70">
+    //       Only this overlay receives clicks right now. Press the overlay hotkey
+    //       again to hide it.
+    //     </p>
+    //     <div className="flex flex-wrap items-center gap-2 pt-1">
+    //       <Button
+    //         onClick={() => setClicks((value) => value + 1)}
+    //         size="xs"
+    //         type="button"
+    //         variant="secondary"
+    //       >
+    //         Test click ({clicks})
+    //       </Button>
+    //       <Button
+    //         onClick={() => setHighlighted((value) => !value)}
+    //         size="xs"
+    //         type="button"
+    //         variant="secondary"
+    //       >
+    //         {highlighted ? "Remove highlight" : "Highlight panel"}
+    //       </Button>
+    //       <Button
+    //         disabled={clicks === 0 && !highlighted}
+    //         onClick={() => {
+    //           setClicks(0);
+    //           setHighlighted(false);
+    //         }}
+    //         size="xs"
+    //         type="button"
+    //         variant="secondary"
+    //       >
+    //         Reset
+    //       </Button>
+    //     </div>
+    //   </div>
+    // </div>
   );
 }
 

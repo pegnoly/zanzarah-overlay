@@ -1,6 +1,8 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-fn main() {
-    overlay_desktop_lib::run()
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    overlay_desktop_lib::run().await?;
+    Ok(())
 }

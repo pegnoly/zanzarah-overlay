@@ -22,6 +22,9 @@
         "closable": false,
         "decorations": false,
         "transparent": true,
+        "windowEffects": {
+          "effects": ["acrylic"]
+        },
         "shadow": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
@@ -31,7 +34,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {
