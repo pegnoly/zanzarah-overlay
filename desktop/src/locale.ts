@@ -7,8 +7,8 @@ export enum LanguageType {
 
 type AppLocalizationElement = {
     elements: Map<WizformElementType, string>,
-
     ui_elements: Map<string, string>,
+    location_sections: Map<number, string>
 }
 
 type AppLocalization = {
@@ -16,6 +16,7 @@ type AppLocalization = {
 
     getWizformElementName: (language: LanguageType, element: WizformElementType) => string|undefined;
     getUiElementName: (language: LanguageType, element: string) => string|undefined;
+    getLocationSectionName: (language: LanguageType, sectionId: number) => string|undefined
 }
 
 const Localization = {
@@ -56,7 +57,21 @@ const Localization = {
                 ["first_active", "Активное 1"],
                 ["second_active", "Активное 2"],
                 ["first_passive", "Пассивное 1"],
-                ["second_passive", "Пассивное 2"]
+                ["second_passive", "Пассивное 2"],
+                ["magic_slots", "Прогресс уровней магии"],
+                ["locations", "Места обитания"]
+            ]),
+            location_sections: new Map([
+                [1, "Тиралин"],
+                [2, "Туманные болота"],
+                [3, "Сад фей"],
+                [4, "Горный мир"],
+                [5, "Царство Облаков"],
+                [6, "Лавовые пещеры"],
+                [7, "Царство Тьмы"],
+                [8, "Тёмные пещеры"],
+                [9, "Зачарованный лес"],
+                [10, "Горные вершины"]
             ])
         }]
     ]),
@@ -65,6 +80,9 @@ const Localization = {
     },
     getUiElementName(language, element): string|undefined {
         return this.locales.get(language)?.ui_elements.get(element);
+    },
+    getLocationSectionName(language, sectionId): string|undefined {
+        return this.locales.get(language)?.location_sections.get(sectionId);
     }
 } satisfies AppLocalization
 export default Localization

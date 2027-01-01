@@ -1,6 +1,6 @@
 use crate::db::DbConnector;
 use crate::error::DesktopError;
-use crate::utils::WizformPreviewModel;
+use crate::utils::{WizformLocationEntry, WizformPreviewModel};
 use overlay_shared::prelude::{WizformElementType, WizformModel};
 use tauri::State;
 
@@ -32,13 +32,12 @@ pub async fn load_wizforms(
         .collect())
 }
 
-/// Loads the full details of the wizform with the given in-game number.
 #[tauri::command]
 pub async fn load_wizform(
     db: State<'_, DbConnector>,
     number: i32,
 ) -> Result<Option<WizformModel>, DesktopError> {
-    if number <= 0 {
+    if number < 0 {
         return Err(DesktopError::InvalidInput(
             "wizform number must be a positive integer".to_owned(),
         ));
@@ -47,8 +46,6 @@ pub async fn load_wizform(
     db.get_wizform_by_number(number).await
 }
 
-/// Returns the absolute path to the directory holding the extracted wizform
-/// icon bitmaps (`<exe dir>/icons`).
 #[tauri::command]
 pub fn get_wizform_icons_dir() -> Result<String, DesktopError> {
     let exe_path = std::env::current_exe()?;
@@ -62,4 +59,12 @@ pub fn get_wizform_icons_dir() -> Result<String, DesktopError> {
     println!("{}", exe_dir.join("icons").to_string_lossy().into_owned());
 
     Ok(exe_dir.join("icons\\").to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn load_wizform_locations(
+    db: State<'_, DbConnector>,
+    number: i32,
+) -> Result<Vec<WizformLocationEntry>, DesktopError> {
+    db.get_wizform_locations(number).await
 }

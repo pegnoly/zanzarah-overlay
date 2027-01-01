@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use binary_reader::BinaryReader;
 use encoding_rs::WINDOWS_1251;
 use itertools::Itertools;
-use overlay_shared::prelude::{WizformDTO, WizformElementType};
+use overlay_shared::prelude::{WizformDTO, WizformElementType, WizformLocationDTO};
 use crate::error::CliError;
 use crate::parser::plugins::{DescPlugin, DescPluginType, NamePlugin, NamePluginType};
 use crate::parser::reader::ZanzarahFileReader;
@@ -103,7 +103,7 @@ impl<'a> ParseProcessor<'a> {
         })
     }
 
-    pub fn parse_locations(&mut self, directory: &PathBuf, locations_data: &[ZanzarahLocationEntry], wizforms_data: &[WizformDTO]) -> Result<(), CliError> {
+    pub fn parse_locations(&mut self, directory: &PathBuf, locations_data: &[ZanzarahLocationEntry]) -> Result<Vec<WizformLocationDTO>, CliError> {
         let mut rosters_scripts = vec![];
         for script in &self.scripts {
             let id = script.id.to_le_hex_string();
@@ -133,8 +133,8 @@ impl<'a> ParseProcessor<'a> {
                                 let wizform_number = elements[2].parse::<i32>()?;
                                 if !already_used_numbers_for_location.contains(&wizform_number) {
                                     already_used_numbers_for_location.push(wizform_number);
-                                    entries_to_insert.push(LocationWizformEntry {
-                                        wizform_number,
+                                    entries_to_insert.push(WizformLocationDTO {
+                                        wizform_id: wizform_number,
                                         location_id: location.id
                                     });
                                 }
@@ -145,7 +145,7 @@ impl<'a> ParseProcessor<'a> {
             }
         }
         println!("Found entries count: {}", entries_to_insert.len());
-        Ok(())
+        Ok(entries_to_insert)
     }
 
     // pub fn parse_scripts(

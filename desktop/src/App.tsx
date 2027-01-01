@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import WizformDetailsPanel from "@/elements/wizformDetailsPanel.tsx";
@@ -75,7 +75,28 @@ function App() {
 }
 
 function MainPanel() {
-  return <Outlet />;
+  const linkClassName = ({ isActive }: { isActive: boolean }) =>
+    `rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+      isActive
+        ? "border-white/25 bg-white/15 text-white"
+        : "border-white/10 bg-white/3 text-white/60 hover:border-white/20 hover:text-white"
+    }`;
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col gap-3">
+      <nav aria-label="Main sections" className="flex shrink-0 items-center gap-2">
+        <NavLink className={linkClassName} to="/main/wizforms">
+          Wizforms
+        </NavLink>
+        <NavLink className={linkClassName} to="/main/map">
+          Map
+        </NavLink>
+      </nav>
+      <div className="min-h-0 flex-1">
+        <Outlet />
+      </div>
+    </div>
+  );
 }
 
 function WizformDetailsPlaceholder() {
@@ -84,6 +105,10 @@ function WizformDetailsPlaceholder() {
       Select a wizform to view its details.
     </p>
   );
+}
+
+function MapPanel() {
+  return null;
 }
 
 function Hud() {
@@ -97,58 +122,11 @@ function Hud() {
             <Route element={<WizformDetailsPlaceholder />} index />
             <Route element={<WizformDetailsPanel />} path=":number" />
           </Route>
+          <Route element={<MapPanel />} path="map" />
         </Route>
         <Route element={<Navigate replace to="/main" />} path="*" />
       </Routes>
     </div>
-    // <div className="flex h-full w-full select-none items-start justify-start p-[2vmin]">
-    //   <div
-    //     className={`inline-flex max-w-96 flex-col gap-2 rounded-lg border px-4 py-3 text-white shadow-lg ${
-    //       highlighted
-    //         ? "border-emerald-300/80 bg-emerald-950/85"
-    //         : "border-white/25 bg-black/75"
-    //     }`}
-    //   >
-    //     <p className="text-[10px] font-semibold tracking-[0.2em] text-white/60">
-    //       ZANZARAH OVERLAY
-    //     </p>
-    //     <p className="text-sm font-medium">HUD test overlay is active</p>
-    //     <p className="text-xs text-white/70">
-    //       Only this overlay receives clicks right now. Press the overlay hotkey
-    //       again to hide it.
-    //     </p>
-    //     <div className="flex flex-wrap items-center gap-2 pt-1">
-    //       <Button
-    //         onClick={() => setClicks((value) => value + 1)}
-    //         size="xs"
-    //         type="button"
-    //         variant="secondary"
-    //       >
-    //         Test click ({clicks})
-    //       </Button>
-    //       <Button
-    //         onClick={() => setHighlighted((value) => !value)}
-    //         size="xs"
-    //         type="button"
-    //         variant="secondary"
-    //       >
-    //         {highlighted ? "Remove highlight" : "Highlight panel"}
-    //       </Button>
-    //       <Button
-    //         disabled={clicks === 0 && !highlighted}
-    //         onClick={() => {
-    //           setClicks(0);
-    //           setHighlighted(false);
-    //         }}
-    //         size="xs"
-    //         type="button"
-    //         variant="secondary"
-    //       >
-    //         Reset
-    //       </Button>
-    //     </div>
-    //   </div>
-    // </div>
   );
 }
 

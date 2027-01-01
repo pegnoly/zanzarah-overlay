@@ -1,7 +1,6 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
 use crate::config::Config;
-use crate::db::builders::{OnConflictType, WizformsOnConflictBuilder};
+use crate::db::builders::{OnConflictBuilder, OnConflictType, WizformsOnConflictBuilder, WizformLocationsOnConflictBuilder};
 use crate::db::DbConnector;
 use crate::error::CliError;
 use crate::parser::prelude::{ParseProcessor, ZanzarahLocationEntry, ZanzarahParsedScript};
@@ -21,15 +20,23 @@ async fn main() -> Result<(), CliError> {
     processor.parse_texts(&config.directory)?;
     let wizforms = processor.parse_wizforms(&config.directory)?;
     let locations: Vec<ZanzarahLocationEntry> = serde_json::from_str(&std::fs::read_to_string(exe_dir.parent().unwrap().join("locations.json"))?)?;
-    processor.parse_locations(&config.directory, &locations, &wizforms)?;
+    let wizform_locations = processor.parse_locations(&config.directory, &locations)?;
 
     let db_path = exe_dir.parent().unwrap().join("overlay-data\\db.db").to_path_buf();
     let connection = sea_orm::Database::connect(format!("sqlite://{}?mode=rwc", db_path.to_str().unwrap().replace("\\", "/"))).await?;
     let db_connector = DbConnector::new(connection, HashMap::from([
-        (OnConflictType::Wizforms, WizformsOnConflictBuilder{})
+        (
+            OnConflictType::Wizforms,
+            OnConflictBuilder::Wizforms(WizformsOnConflictBuilder),
+        ),
+        (
+            OnConflictType::WizformLocations,
+            OnConflictBuilder::WizformLocations(WizformLocationsOnConflictBuilder),
+        ),
     ]));
 
     db_connector.insert_wizforms_bulk(wizforms).await?;
+    db_connector.insert_wizform_locations_bulk(wizform_locations).await?;
 
     Ok(())
 }

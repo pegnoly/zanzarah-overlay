@@ -87,3 +87,10 @@ export interface WizformPreviewModel {
   icon_path: string;
   name: string;
 }
+
+/** Mirrors the `WizformLocationEntry` returned by `load_wizform_locations`. */
+export interface WizformLocationEntry {
+  location_id: number;
+  section_id: number;
+  name: string;
+}

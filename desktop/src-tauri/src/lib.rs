@@ -11,7 +11,7 @@ mod error;
 mod runtime;
 mod utils;
 
-use crate::commands::{get_wizform_icons_dir, load_wizform, load_wizforms};
+use crate::commands::{get_wizform_icons_dir, load_wizform, load_wizform_locations, load_wizforms};
 use crate::db::DbConnector;
 use crate::error::DesktopError;
 use runtime::{AppState, OverlayStatus};
@@ -74,6 +74,7 @@ pub async fn run() -> Result<(), DesktopError> {
             close_settings,
             load_wizforms,
             load_wizform,
+            load_wizform_locations,
             get_wizform_icons_dir
         ])
         .setup(move |app| {

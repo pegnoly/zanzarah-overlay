@@ -36,8 +36,18 @@ import passiveStone from "@/assets/passive/Stone.svg";
 import passiveVacuum from "@/assets/passive/Vacuum.svg";
 import passiveWater from "@/assets/passive/Water.svg";
 import { api } from "@/api/commands";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import Localization, { LanguageType } from "@/locale";
-import type { MagicElementType, MagicSlotModel } from "@/types/models";
+import type {
+  MagicElementType,
+  MagicSlotModel,
+  WizformLocationEntry,
+} from "@/types/models";
 
 const ACTIVE_ELEMENT_ICONS: Partial<Record<MagicElementType, string>> = {
   Nature: activeNature,
@@ -85,6 +95,16 @@ interface MagicSlotProps {
   label: string;
 }
 
+function groupLocationsBySection(locations: WizformLocationEntry[]) {
+  const groups = new Map<number, WizformLocationEntry[]>();
+  for (const location of locations) {
+    const group = groups.get(location.section_id) ?? [];
+    group.push(location);
+    groups.set(location.section_id, group);
+  }
+  return Array.from(groups.entries());
+}
+
 function MagicSlot({ slot, kind, label }: MagicSlotProps) {
   const icons = kind === "active" ? ACTIVE_ELEMENT_ICONS : PASSIVE_ELEMENT_ICONS;
   const elements = [slot.first_element, slot.second_element, slot.third_element];
@@ -129,6 +149,12 @@ export function WizformDetailsPanel() {
   const iconsDirQuery = useQuery({
     queryKey: api.wizformIconsDirQueryKey(),
     queryFn: () => api.getWizformIconsDir(),
+  });
+
+  const locationsQuery = useQuery({
+    queryKey: api.wizformLocationsQueryKey(number),
+    queryFn: () => api.loadWizformLocations(number),
+    enabled: isValidNumber,
   });
 
   if (!isValidNumber) {
@@ -239,29 +265,82 @@ export function WizformDetailsPanel() {
         </p>
       </section>
 
-      {wizform.magics.types.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">
-            {Localization.getUiElementName(LanguageType.Ru, "magics")}
-          </h2>
-          <div className="flex flex-wrap justify-center gap-2">
-            {wizform.magics.types.map((magic, index) => (
-              <div
-                className="w-[calc((100%-1.5rem)/4)] rounded-md border border-white/10 bg-white/3 px-3 py-2 text-sm"
-                key={`${magic.level}-${index}`}
-              >
-                <p className="mb-1 font-medium">{`${Localization.getUiElementName(LanguageType.Ru, "level")} ${magic.level}`}</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-white/65">
-                  <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "first_active")!} slot={magic.first_active_slot} />
-                  <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "first_passive")!} slot={magic.first_passive_slot} />
-                  <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "second_active")!} slot={magic.second_active_slot} />
-                  <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "second_passive")!} slot={magic.second_passive_slot} />
-                </div>
+      <Tabs className="gap-4" defaultValue="magics">
+        <TabsList className="w-full justify-start border-b border-white/10" variant="line">
+          <TabsTrigger
+            className="h-8 flex-none px-3 text-xs font-semibold uppercase tracking-widest text-white/50 hover:text-white/75 data-active:text-white"
+            value="magics"
+          >
+            {Localization.getUiElementName(LanguageType.Ru, "magic_slots")}
+          </TabsTrigger>
+          <TabsTrigger
+            className="h-8 flex-none px-3 text-xs font-semibold uppercase tracking-widest text-white/50 hover:text-white/75 data-active:text-white"
+            value="locations"
+          >
+            {Localization.getUiElementName(LanguageType.Ru, "locations")}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent className="pt-1" value="magics">
+          <section>
+            {/*<h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">*/}
+            {/*  {Localization.getUiElementName(LanguageType.Ru, "magics")}*/}
+            {/*</h2>*/}
+            {wizform.magics.types.length > 0 ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                {wizform.magics.types.map((magic, index) => (
+                  <div
+                    className="w-[calc((100%-1.5rem)/4)] rounded-md border border-white/10 bg-white/3 px-3 py-2 text-sm"
+                    key={`${magic.level}-${index}`}
+                  >
+                    <p className="mb-1 font-medium">{`${Localization.getUiElementName(LanguageType.Ru, "level")} ${magic.level}`}</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-white/65">
+                      <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "first_active")!} slot={magic.first_active_slot} />
+                      <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "first_passive")!} slot={magic.first_passive_slot} />
+                      <MagicSlot kind="active" label={Localization.getUiElementName(LanguageType.Ru, "second_active")!} slot={magic.second_active_slot} />
+                      <MagicSlot kind="passive" label={Localization.getUiElementName(LanguageType.Ru, "second_passive")!} slot={magic.second_passive_slot} />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+            ) : (
+              <p className="text-sm text-white/60">No magic slots.</p>
+            )}
+          </section>
+        </TabsContent>
+
+        <TabsContent className="pt-1" value="locations">
+          <section>
+            {/*<h2 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">*/}
+            {/*  {Localization.getUiElementName(LanguageType.Ru, "locations")}*/}
+            {/*</h2>*/}
+            {locationsQuery.isPending ? (
+              <p className="text-sm text-white/60">Loading locations...</p>
+            ) : locationsQuery.error ? (
+              <p className="text-sm text-red-300">
+                Could not load locations: {locationsQuery.error.message}
+              </p>
+            ) : locationsQuery.data.length === 0 ? (
+              <p className="text-sm text-white/60">No locations.</p>
+            ) : (
+              <div className="flex flex-col gap-5">
+                {groupLocationsBySection(locationsQuery.data).map(([sectionId, locations]) => (
+                  <div className="flex flex-col gap-1.5" key={sectionId}>
+                    <h3 className="border-l-2 border-white/50 pl-2 text-sm font-semibold uppercase tracking-wider text-white/90">
+                      {Localization.getLocationSectionName(LanguageType.Ru, sectionId)}
+                    </h3>
+                    <ul className="flex flex-col gap-1 pl-4 text-sm text-white/70">
+                      {locations.map((location) => (
+                        <li key={location.location_id}>{location.name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

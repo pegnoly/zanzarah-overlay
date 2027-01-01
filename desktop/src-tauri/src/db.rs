@@ -1,7 +1,8 @@
 use crate::error::DesktopError;
-use overlay_shared::prelude::{WizformColumn, WizformElementType, WizformEntity, WizformModel};
+use overlay_shared::prelude::{LocationColumn, LocationEntity, WizformColumn, WizformElementType, WizformEntity, WizformLocationColumn, WizformLocationEntity, WizformModel};
 use sea_orm::sea_query::Expr;
-use sea_orm::{Condition, DatabaseConnection, EntityTrait, ExprTrait, QueryFilter};
+use sea_orm::{Condition, DatabaseConnection, EntityTrait, ExprTrait, QueryFilter, QuerySelect};
+use crate::utils::WizformLocationEntry;
 
 pub struct DbConnector {
     connection: DatabaseConnection,
@@ -27,8 +28,6 @@ impl DbConnector {
             .all(&self.connection)
             .await?)
     }
-
-    /// Looks up a single wizform by its in-game number.
     pub async fn get_wizform_by_number(
         &self,
         number: i32,
@@ -39,5 +38,23 @@ impl DbConnector {
             .filter(condition)
             .one(&self.connection)
             .await?)
+    }
+
+    pub async fn get_wizform_locations(
+        &self,
+        number: i32,
+    ) -> Result<Vec<WizformLocationEntry>, DesktopError> {
+        let result = WizformLocationEntity::find()
+            .filter(Expr::col(WizformLocationColumn::WizformId).eq(number))
+            .select_only()
+            .column(WizformLocationColumn::LocationId)
+            .column(LocationColumn::SectionId)
+            .column(LocationColumn::Name)
+            .left_join(LocationEntity)
+            .into_model::<WizformLocationEntry>()
+            .all(&self.connection)
+            .await?;
+
+        Ok(result)
     }
 }
