@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import MapPanel from "@/elements/mapPanel.tsx";
 import WizformDetailsPanel from "@/elements/wizformDetailsPanel.tsx";
 import WizformsPanel from "@/elements/wizformsPanel.tsx";
 
@@ -107,10 +108,6 @@ function WizformDetailsPlaceholder() {
   );
 }
 
-function MapPanel() {
-  return null;
-}
-
 function Hud() {
   return (
     <div className="h-full w-full select-none p-[3vmin]">
@@ -123,6 +120,11 @@ function Hud() {
             <Route element={<WizformDetailsPanel />} path=":number" />
           </Route>
           <Route element={<MapPanel />} path="map" />
+          <Route element={<MapPanel />} path="map/section/:sectionId" />
+          <Route
+            element={<MapPanel />}
+            path="map/section/:sectionId/location/:locationId"
+          />
         </Route>
         <Route element={<Navigate replace to="/main" />} path="*" />
       </Routes>

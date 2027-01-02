@@ -94,3 +94,18 @@ export interface WizformLocationEntry {
   section_id: number;
   name: string;
 }
+
+/** Mirrors the `LocationModel` returned by `load_section_locations`. */
+export interface LocationModel {
+  id: number;
+  section_id: number;
+  name: string;
+}
+
+/** Mirrors the `LocationWizformEntry` returned by `load_location_wizforms`. */
+export interface LocationWizformEntry {
+  number: number;
+  name: string;
+  element: WizformElementType;
+  icon_path: string;
+}
